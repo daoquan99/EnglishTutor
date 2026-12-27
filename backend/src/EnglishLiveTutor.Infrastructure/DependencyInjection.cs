@@ -1,8 +1,10 @@
 using EnglishLiveTutor.Application.Common.Interfaces;
-using EnglishLiveTutor.Application.Features.Identity;
+using EnglishLiveTutor.Application.Features.Identity.Abstractions;
+using EnglishLiveTutor.Application.Features.Identity.Dtos;
 using EnglishLiveTutor.Domain.Identity;
-using EnglishLiveTutor.Infrastructure.Identity;
 using EnglishLiveTutor.Infrastructure.Ai;
+using EnglishLiveTutor.Infrastructure.Identity.Persistence;
+using EnglishLiveTutor.Infrastructure.Identity.Security;
 using EnglishLiveTutor.Infrastructure.Persistence;
 using EnglishLiveTutor.Infrastructure.Persistence.Interceptors;
 using EnglishLiveTutor.Infrastructure.Realtime;
@@ -42,11 +44,17 @@ public static class DependencyInjection
         services.AddScoped<IVocabularyAiGenerator, GeminiVocabularyAiGenerator>();
         services.AddScoped<IPronunciationAiAssessor, GeminiPronunciationAiAssessor>();
 
+        // Identity Services & Stores
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<UserEntity>,
             Microsoft.AspNetCore.Identity.PasswordHasher<UserEntity>>();
-        services.AddScoped<IIdentityService, IdentityService>();
-        services.AddSingleton<ICefrPromptBuilder, CefrPromptBuilder>();
+        services.AddScoped<IPasswordHasherAdapter, PasswordHasherAdapter>();
+        services.AddScoped<IJwtTokenIssuer, JwtTokenIssuer>();
+        services.AddScoped<IIdentityUserStore, IdentityUserStore>();
+        services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
+        services.AddScoped<IRolePermissionStore, RolePermissionStore>();
 
+        services.AddSingleton<ICefrPromptBuilder, CefrPromptBuilder>();
         services.AddSingleton<GeminiLiveConnectionManager>();
 
         return services;

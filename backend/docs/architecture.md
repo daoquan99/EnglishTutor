@@ -54,11 +54,19 @@ dotnet ef migrations script --idempotent --project src/EnglishLiveTutor.Infrastr
 
 ## Identity + prompts + Google teacher voices (2026-10-15)
 
-- `Domain/Identity`: User, Role and Permission aggregates, UserRole/RolePermission/RefreshToken entities.
-- `Domain/Prompts`: editable `AiPromptTemplateEntity` aggregate; `Infrastructure/Persistence/CefrPromptSeedCatalog` inserts the original CEFR/mode directives.
-- `Domain/TeacherVoices`: `TeacherVoiceEntity` aggregate; 30 prebuilt Google Gemini Live voices seeded with 6 Vietnamese recommended options.
-- `Infrastructure/Identity/IdentityService`: password hashing, JWT refresh token rotation/revocation, role/permission management.
-- `Api/Endpoints/IdentityEndpoints`: `/api/auth` and `/api/admin`; `AiConfigurationEndpoints`: `/api/ai-prompts`, `/api/teacher-voices`.
-- Migration `20261015010000_AddIdentityPromptsTeacherVoices`: 8 additive tables.
+- `Domain/Identity`:
+  - `UserEntity`, `RoleEntity`, `PermissionEntity` aggregates protecting format and length invariants.
+  - `RefreshTokenEntity` supporting idempotent revocation and tracking token lineage.
+  - `Policies/IdentityConstants`: Centralized built-in role and permission identifiers and helper checks.
+- `Application/Features/Identity`:
+  - CQRS command and query handlers implementing `ICommandHandler` / `IQueryHandler` for all use cases (Register, Login, Refresh, Logout, AdminCreateUser, SetUserEnabled, SetUserRole, Role/Permission management, and Principal/User/Role queries).
+  - DTOs and typed `IdentityResult` / `IdentityResult<T>` mapping domain outcomes to HTTP status codes.
+  - Technical port abstractions: `IJwtTokenIssuer`, `IPasswordHasherAdapter`, `IIdentityUserStore`, `IRefreshTokenStore`, `IRolePermissionStore`.
+- `Infrastructure/Identity`:
+  - Security adapters: `JwtTokenIssuer` (standardized claims with `JwtOptions`), `PasswordHasherAdapter`.
+  - Persistence stores: `IdentityUserStore` (atomic admin create, serializable last active admin concurrency guard, user disable + token revoke transaction), `RefreshTokenStore` (atomic CAS token rotation and reuse revocation), `RolePermissionStore`.
+- `Api/Endpoints/IdentityEndpoints`: Thin minimal API endpoints binding requests, dispatching commands/queries, and mapping typed results.
+- `Api/Program.cs`: Fixed JWT key length validation check (`< 32` bytes requirement) and streamlined `OnTokenValidated` to use `GetIdentityPrincipalQuery`.
+- Migration `20261015010000_AddIdentityPromptsTeacherVoices`: 8 additive tables preserved with 100% schema compatibility.
 
 See `README_IDENTITY_PROMPTS_TEACHER_VOICES.md` for full setup and security boundaries.

@@ -1,6 +1,7 @@
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
 
-export type TeacherVoiceName = 'Aoede' | 'Puck' | 'Kore' | 'Charon' | 'Fenrir' | 'Leda';
+/** Dynamic voice code loaded from /api/teacher-voices, not a hard-coded union. */
+export type TeacherVoiceName = string;
 
 export type ConversationModeId =
   // 12 Interview & Coaching Modes

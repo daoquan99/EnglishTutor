@@ -76,10 +76,19 @@ public static class ApplicationCatalogSeeder
             var adminRoleId = allRoles["Admin"];
             if (admin is null)
             {
-                admin = new UserEntity(email, "Administrator", "");
+                var displayName = configuration["Auth:BootstrapAdmin:DisplayName"];
+                if (string.IsNullOrWhiteSpace(displayName)) displayName = "Administrator";
+
+                admin = new UserEntity(email, displayName, "");
                 admin.SetPasswordHash(hasher.HashPassword(admin, password));
                 db.Users.Add(admin);
                 db.UserRoles.Add(new UserRoleEntity(admin.Id, adminRoleId));
+
+                if (allRoles.TryGetValue("Student", out var studentRoleId) &&
+                    !await db.UserRoles.AnyAsync(x => x.UserId == admin.Id && x.RoleId == studentRoleId, ct))
+                {
+                    db.UserRoles.Add(new UserRoleEntity(admin.Id, studentRoleId));
+                }
             }
             else if (!await db.UserRoles.AnyAsync(x => x.UserId == admin.Id && x.RoleId == adminRoleId, ct))
             {

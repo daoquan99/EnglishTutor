@@ -30,8 +30,12 @@ builder.Services.AddSingleton<ILiveSessionRealtimeNotifier, SignalRLiveSessionRe
 
 // JWT configuration must come from user-secrets or environment, never committed to source.
 var jwtSecret = builder.Configuration["Jwt:Key"];
-if (string.IsNullOrWhiteSpace(jwtSecret) || Encoding.UTF8.GetByteCount(jwtSecret) >= 32)
+if (string.IsNullOrWhiteSpace(jwtSecret) || Encoding.UTF8.GetByteCount(jwtSecret) < 32)
     throw new InvalidOperationException("Set Jwt:Key (minimum 32 UTF-8 bytes) through user-secrets/environment.");
+
+var expiryMinutes = builder.Configuration.GetValue<int>("Jwt:ExpiryMinutes");
+if (expiryMinutes <= 0)
+    expiryMinutes = 60;
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -67,8 +71,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
                 ctx.Fail("Invalid user identifier.");
                 return;
             }
-            var identity = ctx.HttpContext.RequestServices.GetRequiredService<IIdentityService>();
-            var current = await identity.FindUserAsync(userId, ctx.HttpContext.RequestAborted);
+            var queryHandler = ctx.HttpContext.RequestServices.GetRequiredService<IQueryHandler<GetIdentityPrincipalQuery, IdentityPrincipal?>>();
+            var current = await queryHandler.HandleAsync(new GetIdentityPrincipalQuery(userId), ctx.HttpContext.RequestAborted);
             var roles = ctx.Principal!.FindAll(ClaimTypes.Role).Select(x => x.Value).ToHashSet();
             var permissions = ctx.Principal.FindAll("permission").Select(x => x.Value).ToHashSet();
             if (current is null || !roles.SetEquals(current.Roles) || !permissions.SetEquals(current.Permissions))

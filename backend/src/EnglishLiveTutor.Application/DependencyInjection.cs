@@ -1,6 +1,7 @@
 using EnglishLiveTutor.Application.Common.Interfaces;
 using EnglishLiveTutor.Application.Common.Models;
 using EnglishLiveTutor.Application.Features.Conversations;
+using EnglishLiveTutor.Application.Features.Identity;
 using EnglishLiveTutor.Application.Features.Learning;
 using EnglishLiveTutor.Application.Features.Pronunciation;
 using EnglishLiveTutor.Application.Features.Vocabulary;
@@ -15,6 +16,59 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
+        // Identity Commands
+        services.AddTransient<RegisterCommandHandler>();
+        services.AddTransient<ICommandHandler<RegisterCommand, IdentityResult<AuthResult>>>(sp => sp.GetRequiredService<RegisterCommandHandler>());
+
+        services.AddTransient<LoginCommandHandler>();
+        services.AddTransient<ICommandHandler<LoginCommand, IdentityResult<AuthResult>>>(sp => sp.GetRequiredService<LoginCommandHandler>());
+
+        services.AddTransient<RefreshTokenCommandHandler>();
+        services.AddTransient<ICommandHandler<RefreshTokenCommand, IdentityResult<AuthResult>>>(sp => sp.GetRequiredService<RefreshTokenCommandHandler>());
+
+        services.AddTransient<LogoutCommandHandler>();
+        services.AddTransient<ICommandHandler<LogoutCommand, IdentityResult>>(sp => sp.GetRequiredService<LogoutCommandHandler>());
+
+        services.AddTransient<AdminCreateUserCommandHandler>();
+        services.AddTransient<ICommandHandler<AdminCreateUserCommand, IdentityResult<IdentityPrincipal>>>(sp => sp.GetRequiredService<AdminCreateUserCommandHandler>());
+
+        services.AddTransient<SetUserEnabledCommandHandler>();
+        services.AddTransient<ICommandHandler<SetUserEnabledCommand, IdentityResult>>(sp => sp.GetRequiredService<SetUserEnabledCommandHandler>());
+
+        services.AddTransient<SetUserRoleCommandHandler>();
+        services.AddTransient<ICommandHandler<SetUserRoleCommand, IdentityResult>>(sp => sp.GetRequiredService<SetUserRoleCommandHandler>());
+
+        services.AddTransient<CreateRoleCommandHandler>();
+        services.AddTransient<ICommandHandler<CreateRoleCommand, IdentityResult<string>>>(sp => sp.GetRequiredService<CreateRoleCommandHandler>());
+
+        services.AddTransient<DeleteRoleCommandHandler>();
+        services.AddTransient<ICommandHandler<DeleteRoleCommand, IdentityResult>>(sp => sp.GetRequiredService<DeleteRoleCommandHandler>());
+
+        services.AddTransient<CreatePermissionCommandHandler>();
+        services.AddTransient<ICommandHandler<CreatePermissionCommand, IdentityResult<string>>>(sp => sp.GetRequiredService<CreatePermissionCommandHandler>());
+
+        services.AddTransient<DeletePermissionCommandHandler>();
+        services.AddTransient<ICommandHandler<DeletePermissionCommand, IdentityResult>>(sp => sp.GetRequiredService<DeletePermissionCommandHandler>());
+
+        services.AddTransient<SetRolePermissionCommandHandler>();
+        services.AddTransient<ICommandHandler<SetRolePermissionCommand, IdentityResult>>(sp => sp.GetRequiredService<SetRolePermissionCommandHandler>());
+
+        // Identity Queries
+        services.AddTransient<GetCurrentUserQueryHandler>();
+        services.AddTransient<IQueryHandler<GetCurrentUserQuery, IdentityResult<IdentityPrincipal>>>(sp => sp.GetRequiredService<GetCurrentUserQueryHandler>());
+
+        services.AddTransient<GetIdentityPrincipalQueryHandler>();
+        services.AddTransient<IQueryHandler<GetIdentityPrincipalQuery, IdentityPrincipal?>>(sp => sp.GetRequiredService<GetIdentityPrincipalQueryHandler>());
+
+        services.AddTransient<ListUsersQueryHandler>();
+        services.AddTransient<IQueryHandler<ListUsersQuery, IReadOnlyList<IdentityUserSummary>>>(sp => sp.GetRequiredService<ListUsersQueryHandler>());
+
+        services.AddTransient<ListRolesQueryHandler>();
+        services.AddTransient<IQueryHandler<ListRolesQuery, IReadOnlyList<RoleSummary>>>(sp => sp.GetRequiredService<ListRolesQueryHandler>());
+
+        services.AddTransient<ListPermissionsQueryHandler>();
+        services.AddTransient<IQueryHandler<ListPermissionsQuery, IReadOnlyList<string>>>(sp => sp.GetRequiredService<ListPermissionsQueryHandler>());
+
         // Conversations
         services.AddTransient<CreateConversationCommandHandler>();
         services.AddTransient<ICommandHandler<CreateConversationCommand, ConversationEntity>>(sp => sp.GetRequiredService<CreateConversationCommandHandler>());
